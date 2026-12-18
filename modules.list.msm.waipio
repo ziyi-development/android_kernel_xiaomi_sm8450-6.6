@@ -3,6 +3,7 @@ qcom_wdt_core.ko
 qcom_cpu_vendor_hooks.ko
 clk-rpmh.ko
 gcc-waipio.ko
+gcc-diwali.ko
 icc-rpmh.ko
 qcom-ipcc.ko
 qcom_ipc_logging.ko
@@ -22,6 +23,7 @@ cqhci.ko
 dcvs_fp.ko
 debug-regulator.ko
 dispcc-waipio.ko
+dispcc-diwali.ko
 gdsc-regulator.ko
 gh_arm_drv.ko
 gh_ctrl.ko
@@ -42,7 +44,9 @@ debug_symbol.ko
 minidump.ko
 msm_dma_iommu_mapping.ko
 pinctrl-waipio.ko
+pinctrl-diwali.ko
 qnoc-waipio.ko
+qnoc-diwali.ko
 qti-fixed-regulator.ko
 reboot-mode.ko
 msm_geni_serial.ko
@@ -51,6 +55,7 @@ phy-generic.ko
 phy-qcom-ufs.ko
 phy-qcom-ufs-qmp-v4-cape.ko
 phy-qcom-ufs-qmp-v4-waipio.ko
+phy-qcom-ufs-qmp-v4-diwali.ko
 pinctrl-msm.ko
 proxy-consumer.ko
 qcom-dcvs.ko
