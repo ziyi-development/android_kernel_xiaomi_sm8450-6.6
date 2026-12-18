@@ -1597,12 +1597,30 @@ config SM_GCC_WAIPIO
 	  Say Y if you want to use peripheral devices such as UART, SPI, I2C,
 	  USB, SD/UFS, PCIe etc.
 
+config SM_GCC_DIWALI
+	tristate "DIWALI Global Clock Controller"
+	depends on COMMON_CLK_QCOM
+	help
+	  Support for the global clock controller on Qualcomm Technologies, Inc
+	  DIWALI devices.
+	  Say Y if you want to use peripheral devices such as UART, SPI, I2C,
+	  USB, SD/UFS, PCIe etc.
+
 config SM_CAMCC_WAIPIO
 	tristate "WAIPIO Camera Clock Controller"
 	depends on SM_GCC_WAIPIO
 	help
 	  Support for the camera clock controller on Qualcomm Technologies, Inc
 	  WAIPIO devices.
+	  Say Y if you want to support camera devices and functionality such as
+	  capturing pictures.
+
+config SM_CAMCC_DIWALI
+	tristate "DIWALI Camera Clock Controller"
+	depends on SM_GCC_DIWALI
+	help
+	  Support for the camera clock controller on Qualcomm Technologies, Inc
+	  DIWALI devices.
 	  Say Y if you want to support camera devices and functionality such as
 	  capturing pictures.
 
@@ -1615,12 +1633,30 @@ config SM_DISPCC_WAIPIO
 	  Say Y if you want to support display devices and functionality such as
 	  splash screen.
 
+config SM_DISPCC_DIWALI
+	tristate "DIWALI Display Clock Controller"
+	depends on SM_GCC_DIWALI
+	help
+	  Support for the display clock controller on Qualcomm Technologies, Inc
+	  DIWALI devices.
+	  Say Y if you want to support display devices and functionality such as
+	  splash screen.
+
 config SM_GPUCC_WAIPIO
 	tristate "WAIPIO Graphics Clock Controller"
 	depends on SM_GCC_WAIPIO
 	help
 	  Support for the graphics clock controller on Qualcomm Technologies, Inc
 	  WAIPIO devices.
+	  Say Y if you want to support graphics controller devices and
+	  functionality such as 3D graphics.
+
+config SM_GPUCC_DIWALI
+	tristate "DIWALI Graphics Clock Controller"
+	depends on SM_GCC_DIWALI
+	help
+	  Support for the graphics clock controller on Qualcomm Technologies, Inc
+	  DIWALI devices.
 	  Say Y if you want to support graphics controller devices and
 	  functionality such as 3D graphics.
 
@@ -1633,12 +1669,30 @@ config SM_VIDEOCC_WAIPIO
 	  Say Y if you want to support video devices and functionality such as
 	  video encode/decode.
 
+config SM_VIDEOCC_DIWALI
+	tristate "DIWALI Video Clock Controller"
+	depends on SM_GCC_DIWALI
+	help
+	  Support for the video clock controller on Qualcomm Technologies, Inc.
+	  DIWALI devices.
+	  Say Y if you want to support video devices and functionality such as
+	  video encode/decode.
+
 config SM_DEBUGCC_WAIPIO
 	tristate "WAIPIO Debug Clock Controller"
 	depends on COMMON_CLK_QCOM
 	help
 	  Support for the debug clock controller on Qualcomm Technologies, Inc
 	  WAIPIO devices.
+	  Say Y if you want to support the debug clocks such as clock
+	  measurement functionality.
+
+config SM_DEBUGCC_DIWALI
+	tristate "DIWALI Debug Clock Controller"
+	depends on COMMON_CLK_QCOM
+	help
+	  Support for the debug clock controller on Qualcomm Technologies, Inc
+	  DIWALI devices.
 	  Say Y if you want to support the debug clocks such as clock
 	  measurement functionality.
 
