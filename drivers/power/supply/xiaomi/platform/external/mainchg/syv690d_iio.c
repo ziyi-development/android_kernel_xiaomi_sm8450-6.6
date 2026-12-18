@@ -1,4 +1,5 @@
 
+#include <linux/property.h>
 #include "inc/syv690d.h"
 #include "inc/syv690d_reg.h"
 #include "inc/syv690d_iio.h"
@@ -199,12 +200,15 @@ static int bq_iio_write_raw(struct iio_dev *indio_dev,
 	return rc;
 }
 
-static int bq_iio_of_xlate(struct iio_dev *indio_dev,
-			   const struct of_phandle_args *iiospec)
+static int bq_iio_fwnode_xlate(struct iio_dev *indio_dev,
+			   const struct fwnode_reference_args *iiospec)
 {
 	struct bq2589x *chip = iio_priv(indio_dev);
 	struct iio_chan_spec *iio_chan = chip->iio_chan;
 	int i;
+
+	if (iiospec->nargs != 1)
+		return -EINVAL;
 
 	for (i = 0; i < ARRAY_SIZE(syv690d_iio_psy_channels); i++, iio_chan++)
 		if (iio_chan->channel == iiospec->args[0])
@@ -216,7 +220,7 @@ static int bq_iio_of_xlate(struct iio_dev *indio_dev,
 static const struct iio_info syv690d_iio_info = {
 	.read_raw = bq_iio_read_raw,
 	.write_raw = bq_iio_write_raw,
-	.of_xlate = bq_iio_of_xlate,
+	.fwnode_xlate = bq_iio_fwnode_xlate,
 };
 
 int bq_init_iio_psy(struct bq2589x *chip)

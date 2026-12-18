@@ -1,4 +1,5 @@
 
+#include <linux/property.h>
 #include "inc/bq27z561.h"
 #include "inc/bq27z561_iio.h"
 #include "inc/xm_battery_auth.h"
@@ -294,12 +295,15 @@ static int fg_iio_read_raw(struct iio_dev *indio_dev,
 	return IIO_VAL_INT;
 }
 
-static int fg_iio_of_xlate(struct iio_dev *indio_dev,
-			   const struct of_phandle_args *iiospec)
+static int fg_iio_fwnode_xlate(struct iio_dev *indio_dev,
+			   const struct fwnode_reference_args *iiospec)
 {
 	struct bq_fg_chip *chip = iio_priv(indio_dev);
 	struct iio_chan_spec *iio_chan = chip->iio_chan;
 	int i;
+
+	if (iiospec->nargs != 1)
+		return -EINVAL;
 
 	for (i = 0; i < ARRAY_SIZE(bq27z561_iio_psy_channels); i++, iio_chan++)
 		if (iio_chan->channel == iiospec->args[0])
@@ -311,7 +315,7 @@ static int fg_iio_of_xlate(struct iio_dev *indio_dev,
 static const struct iio_info fg_iio_info = {
 	.read_raw = fg_iio_read_raw,
 	.write_raw = fg_iio_write_raw,
-	.of_xlate = fg_iio_of_xlate,
+	.fwnode_xlate = fg_iio_fwnode_xlate,
 };
 
 int bq27z561_init_iio_psy(struct bq_fg_chip *chip)

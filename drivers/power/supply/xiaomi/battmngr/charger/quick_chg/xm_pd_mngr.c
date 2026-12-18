@@ -720,6 +720,7 @@ static int pca_pps_tcp_notifier_call(struct notifier_block *nb,
 		default:
 			break;
 		}
+		break;
 	default:
 		break;
 	}
@@ -971,7 +972,7 @@ static int usbpd_pm_fc2_charge_algo(struct usbpd_pm *pdpm)
 			pdpm->cp.fg_vbat_mv);
 		pr_info("master_cp_enable:%d, slave_cp_enable:%d\n",
 			pdpm->cp.charge_enabled, pdpm->cp_sec.charge_enabled);
-		pr_info("step_ibus:%d, step_ibat:%d, step_vbat, vbat_reg:%d, ibat_reg:%d, sw_ctrl_steps:%d, hw_ctrl_steps:%d\n",
+		pr_info("step_ibus:%d, step_ibat:%d, step_vbat:%d, vbat_reg:%d, ibat_reg:%d, sw_ctrl_steps:%d, hw_ctrl_steps:%d\n",
 			step_ibus, step_ibat, step_vbat, pdpm->cp.vbat_reg,
 			pdpm->cp.ibat_reg, sw_ctrl_steps, hw_ctrl_steps);
 	}
@@ -1237,7 +1238,7 @@ static int usbpd_pm_sm(struct usbpd_pm *pdpm)
 		     !pdpm->no_need_en_slave_bq) ||
 		    !pdpm->cp.charge_enabled) {
 			if (pdpm->cp.vbus_volt < 7200) {
-				pr_info("vbus_volt:%d is low, retry.\n");
+				pr_info("vbus_volt:%d is low, retry.\n", pdpm->cp.vbus_volt);
 				usbpd_pm_move_state(pdpm, PD_PM_STATE_ENTRY);
 			}
 		}
@@ -1604,7 +1605,7 @@ static int usbpd_battmngr_notifier_cb(struct notifier_block *nb,
 {
 	struct battmngr_notify *noti_data = data;
 
-	pr_err("%s: event %d\n", __func__, event);
+	pr_err("%s: event %lu\n", __func__, event);
 
 	switch (event) {
 	case BATTMNGR_EVENT_PD:
@@ -1721,29 +1722,25 @@ static int usbpd_pm_probe(struct platform_device *pdev)
 
 	pr_err("probe_cnt = %d\n", ++probe_cnt);
 
+	if (!g_tcpc_rt1711h || !g_battmngr || !g_xm_pd_adapter) {
+		pr_err("g_tcpc_rt1711h or g_battmngr or g_xm_pd_adapter not ready, defer\n");
+		return -EPROBE_DEFER;
+	}
+
 	pdpm = kzalloc(sizeof(struct usbpd_pm), GFP_KERNEL);
 	if (!pdpm)
 		return -ENOMEM;
 
-	if (!g_tcpc_rt1711h || !g_battmngr || !g_xm_pd_adapter) {
-		pr_err("g_tcpc_rt1711h or g_battmngr or g_xm_pd_adapter not ready, defer\n");
-		ret = -EPROBE_DEFER;
-		msleep(100);
-		if (probe_cnt >= PROBE_CNT_MAX)
-			goto out;
-		else
-			goto err_g_tcpc_rt1711h_battmngr;
-	}
-
-	__pdpm = pdpm;
 	pdpm->dev = dev;
 
 	ret = pd_policy_parse_dt(pdpm);
 	if (ret < 0) {
 		pr_err("Couldn't parse device tree rc=%d\n", ret);
+		kfree(pdpm);
 		return ret;
 	}
 
+	__pdpm = pdpm;
 	platform_set_drvdata(pdev, pdpm);
 
 	spin_lock_init(&pdpm->psy_change_lock);
@@ -1768,13 +1765,8 @@ static int usbpd_pm_probe(struct platform_device *pdev)
 	register_tcp_dev_notifier(pdpm->tcpc, &pdpm->tcp_nb,
 				  TCP_NOTIFY_TYPE_USB);
 
-out:
-	platform_set_drvdata(pdev, pdpm);
-	pr_err("%s!!\n", ret == -EPROBE_DEFER ? "Over probe cnt max" : "OK");
+	pr_err("OK!!\n");
 	return 0;
-
-err_g_tcpc_rt1711h_battmngr:
-	return ret;
 }
 
 static int usbpd_pm_remove(struct platform_device *pdev)

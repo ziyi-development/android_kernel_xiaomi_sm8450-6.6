@@ -244,6 +244,7 @@ static void usb_dwork_handler(struct work_struct *work)
 			   val.intval != POWER_SUPPLY_USB_TYPE_PD)
 			break;
 
+		fallthrough;
 	case DR_HOST_TO_DEVICE:
 		stop_usb_host(rpmd);
 		start_usb_peripheral(rpmd);
@@ -713,6 +714,7 @@ static int pd_tcp_notifier_call(struct notifier_block *nb, unsigned long event,
 			pd_sink_set_vol_and_cur(rpmd, rpmd->sink_mv_pd,
 						rpmd->sink_ma_pd,
 						TCP_VBUS_CTRL_PD_STANDBY);
+			fallthrough;
 		case PD_CONNECT_PE_READY_SNK:
 		case PD_CONNECT_PE_READY_SNK_PD30:
 			ret = tcpm_inquire_dpm_flags(rpmd->tcpc);
@@ -721,6 +723,7 @@ static int pd_tcp_notifier_call(struct notifier_block *nb, unsigned long event,
 			xm_battmngr_write_iio_prop(g_battmngr_iio, PD_PHY,
 						   PD_USB_SUSPEND_SUPPORTED,
 						   val.intval);
+			fallthrough;
 		case PD_CONNECT_PE_READY_SRC:
 		case PD_CONNECT_PE_READY_SRC_PD30:
 			typec_set_pwr_opmode(rpmd->typec_port,
@@ -1059,21 +1062,13 @@ static int rt_pd_manager_probe(struct platform_device *pdev)
 			__func__);
 		ret = -EPROBE_DEFER;
 		msleep(100);
-		if (probe_cnt >= PROBE_CNT_MAX)
-			goto out;
-		else
-			goto err_g_battmngr;
+		goto err_g_battmngr;
 	}
 
 	ret = extcon_init(rpmd);
 	if (ret) {
 		dev_err(rpmd->dev, "%s init extcon fail(%d)\n", __func__, ret);
-		ret = -EPROBE_DEFER;
-		msleep(100);
-		if (probe_cnt >= PROBE_CNT_MAX)
-			goto out;
-		else
-			goto err_init_extcon;
+		goto err_init_extcon;
 	}
 
 	rpmd->batt_psy = power_supply_get_by_name("battery");
@@ -1083,10 +1078,7 @@ static int rt_pd_manager_probe(struct platform_device *pdev)
 		dev_err(rpmd->dev, "%s get tcpc dev fail\n", __func__);
 		ret = -EPROBE_DEFER;
 		msleep(100);
-		if (probe_cnt >= PROBE_CNT_MAX)
-			goto out;
-		else
-			goto err_get_tcpc_dev;
+		goto err_get_tcpc_dev;
 	}
 
 	INIT_DELAYED_WORK(&rpmd->usb_dwork, usb_dwork_handler);
@@ -1098,12 +1090,7 @@ static int rt_pd_manager_probe(struct platform_device *pdev)
 	ret = typec_init(rpmd);
 	if (ret < 0) {
 		dev_err(rpmd->dev, "%s init typec fail(%d)\n", __func__, ret);
-		ret = -EPROBE_DEFER;
-		msleep(100);
-		if (probe_cnt >= PROBE_CNT_MAX)
-			goto out;
-		else
-			goto err_init_typec;
+		goto err_init_typec;
 	}
 
 	rpmd->pd_nb.notifier_call = pd_tcp_notifier_call;
@@ -1112,12 +1099,7 @@ static int rt_pd_manager_probe(struct platform_device *pdev)
 	if (ret < 0) {
 		dev_err(rpmd->dev, "%s register tcpc notifier fail(%d)\n",
 			__func__, ret);
-		ret = -EPROBE_DEFER;
-		msleep(100);
-		if (probe_cnt >= PROBE_CNT_MAX)
-			goto out;
-		else
-			goto err_reg_tcpc_notifier;
+		goto err_reg_tcpc_notifier;
 	}
 #ifdef CONFIG_TCPC_NOTIFIER_LATE_SYNC
 	tcpc_class_complete_init();
@@ -1128,16 +1110,15 @@ static int rt_pd_manager_probe(struct platform_device *pdev)
 	start_usb_host_cb_set(start_usb_host_callback);
 	pr_err("%s: End!\n", __func__);
 
-out:
 	platform_set_drvdata(pdev, rpmd);
-	dev_err(rpmd->dev, "%s %s!!\n", __func__,
-		ret == -EPROBE_DEFER ? "Over probe cnt max" : "OK");
 	return 0;
 
 err_reg_tcpc_notifier:
 	typec_unregister_port(rpmd->typec_port);
 err_init_typec:
 err_get_tcpc_dev:
+	if (rpmd->batt_psy)
+		power_supply_put(rpmd->batt_psy);
 err_init_extcon:
 err_g_battmngr:
 	return ret;

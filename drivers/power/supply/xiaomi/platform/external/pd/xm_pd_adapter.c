@@ -593,23 +593,19 @@ static int xm_pd_adapter_probe(struct platform_device *pdev)
 	if (!g_tcpc_rt1711h || !g_battmngr) {
 		adapter_err("%s: tcpc_rt1711h or g_battmngr not ready, defer\n",
 			    __func__);
-		ret = -EPROBE_DEFER;
-		msleep(100);
-		if (probe_cnt >= PROBE_CNT_MAX)
-			goto out;
-		else
-			goto err_g_tcpc_rt1711h;
+		return -EPROBE_DEFER;
 	}
 
 	ret = rt17xx_init_iio_psy(info);
-	if (ret < 0)
+	if (ret < 0) {
 		pr_err("Failed to initialize RT17XX IIO PSY, rc=%d\n", ret);
+		return ret;
+	}
 
 	ret = adapter_class_init();
 	if (ret < 0) {
 		pr_err("Failed to initialize adapter class, rc=%d\n", ret);
-		adapter_class_exit();
-		return -EINVAL;
+		return ret;
 	}
 
 	adapter_check_usb_psy(info);
@@ -622,7 +618,7 @@ static int xm_pd_adapter_probe(struct platform_device *pdev)
 	info->adapter_dev = adapter_device_register(
 		info->adapter_dev_name, &pdev->dev, info, &adapter_ops, NULL);
 	if (IS_ERR_OR_NULL(info->adapter_dev)) {
-		ret = PTR_ERR(info->adapter_dev);
+		ret = info->adapter_dev ? PTR_ERR(info->adapter_dev) : -ENODEV;
 		goto err_register_adapter_dev;
 	}
 
@@ -632,11 +628,7 @@ static int xm_pd_adapter_probe(struct platform_device *pdev)
 	if (!info->tcpc) {
 		adapter_info("%s: tcpc device not ready, defer\n", __func__);
 		ret = -EPROBE_DEFER;
-		msleep(100);
-		if (probe_cnt >= PROBE_CNT_MAX)
-			goto out;
-		else
-			goto err_get_tcpc_dev;
+		goto err_get_tcpc_dev;
 	}
 
 	info->pd_nb.notifier_call = pd_tcp_notifier_call;
@@ -646,23 +638,23 @@ static int xm_pd_adapter_probe(struct platform_device *pdev)
 						TCP_NOTIFY_TYPE_MODE);
 	if (ret < 0) {
 		adapter_info("%s: register tcpc notifer fail\n", __func__);
-		return -EINVAL;
+		goto err_get_tcpc_dev;
 	}
 
 	g_xm_pd_adapter = info;
 	pr_err("%s: End!\n", __func__);
 
-out:
 	platform_set_drvdata(pdev, info);
-	adapter_err("%s %s!!\n", __func__,
-		    ret == -EPROBE_DEFER ? "Over probe cnt max" : "OK");
 	return 0;
 
-err_register_adapter_dev:
 err_get_tcpc_dev:
 	adapter_device_unregister(info->adapter_dev);
+err_register_adapter_dev:
 	adapter_class_exit();
-err_g_tcpc_rt1711h:
+	if (info->usb_psy)
+		power_supply_put(info->usb_psy);
+	if (info->batt_psy)
+		power_supply_put(info->batt_psy);
 	return ret;
 }
 

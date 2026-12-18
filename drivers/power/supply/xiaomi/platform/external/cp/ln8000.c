@@ -1129,8 +1129,7 @@ static int ln8000_parse_dt(struct ln8000_info *info)
 	return 0;
 }
 
-static int ln8000_probe(struct i2c_client *client,
-			const struct i2c_device_id *id)
+static int ln8000_probe(struct i2c_client *client)
 {
 	struct ln8000_info *info;
 	int ret = 0;
@@ -1142,6 +1141,8 @@ static int ln8000_probe(struct i2c_client *client,
 	dev_err(&client->dev, "%s: Start! probe_cnt = %d\n", __func__,
 		++probe_cnt);
 	indio_dev = devm_iio_device_alloc(&client->dev, sizeof(*info));
+	if (!indio_dev)
+		return -ENOMEM;
 	info = iio_priv(indio_dev);
 	info->indio_dev = indio_dev;
 
@@ -1174,8 +1175,6 @@ static int ln8000_probe(struct i2c_client *client,
 		&client->dev, sizeof(struct ln8000_platform_data), GFP_KERNEL);
 	if (info->pdata == NULL) {
 		ln_err("fail to alloc devm for ln8000_platform_data\n");
-		//kfree(info);
-		iio_device_free(info->indio_dev);
 		return -ENOMEM;
 	}
 	info->dev = &client->dev;
@@ -1225,6 +1224,10 @@ static int ln8000_probe(struct i2c_client *client,
 
 	ret = ln8000_create_debugfs_entries(info);
 	if (IS_ERR_VALUE((unsigned long)ret)) {
+		debugfs_remove_recursive(info->debug_root);
+		if (client->irq)
+			disable_irq_wake(client->irq);
+		device_init_wakeup(info->dev, 0);
 		goto err_wakeup;
 	}
 
@@ -1239,42 +1242,25 @@ static int ln8000_probe(struct i2c_client *client,
 err_wakeup:
 
 err_cleanup:
-	i2c_set_clientdata(client, NULL);
-	mutex_destroy(&info->data_lock);
-	mutex_destroy(&info->i2c_lock);
-	mutex_destroy(&info->irq_lock);
 	cancel_delayed_work_sync(&info->dump_regs_work);
+	i2c_set_clientdata(client, NULL);
 err_devmem:
-	//kfree(info->pdata);
-	//kfree(info);
-	devm_kfree(&client->dev, info->pdata);
-	iio_device_free(info->indio_dev);
 no_cp_device:
 
 	return ret;
 }
 
-static int ln8000_remove(struct i2c_client *client)
+static void ln8000_remove(struct i2c_client *client)
 {
 	struct ln8000_info *info = i2c_get_clientdata(client);
 
-	ln8000_change_opmode(info, LN8000_OPMODE_STANDBY);
-
 	debugfs_remove_recursive(info->debug_root);
-
-	i2c_set_clientdata(info->client, NULL);
-
-	mutex_destroy(&info->data_lock);
-	mutex_destroy(&info->i2c_lock);
-	mutex_destroy(&info->irq_lock);
 	cancel_delayed_work_sync(&info->dump_regs_work);
-
-	//kfree(info->pdata);
-	//kfree(info);
-	devm_kfree(&client->dev, info->pdata);
-	iio_device_free(info->indio_dev);
-
-	return 0;
+	ln8000_change_opmode(info, LN8000_OPMODE_STANDBY);
+	if (client->irq)
+		disable_irq_wake(client->irq);
+	device_init_wakeup(info->dev, 0);
+	i2c_set_clientdata(info->client, NULL);
 }
 
 static void ln8000_shutdown(struct i2c_client *client)

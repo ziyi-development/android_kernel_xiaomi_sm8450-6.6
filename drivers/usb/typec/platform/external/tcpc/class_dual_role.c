@@ -347,6 +347,7 @@ static ssize_t dual_role_store_property(struct device *dev,
 		value = result;
 		if (!ret)
 			goto setprop;
+		fallthrough;
 	default:
 		ret = -EINVAL;
 		goto error;
@@ -425,7 +426,7 @@ void dual_role_init_attrs(struct device_type *dev_type)
 		__dual_role_attrs[i] = &dual_role_attrs[i].attr;
 }
 
-int dual_role_uevent(struct device *dev, struct kobj_uevent_env *env)
+int dual_role_uevent(const struct device *dev, struct kobj_uevent_env *env)
 {
 	struct dual_role_phy_instance *dual_role = dev_get_drvdata(dev);
 	int ret = 0, j;
@@ -455,7 +456,7 @@ int dual_role_uevent(struct device *dev, struct kobj_uevent_env *env)
 
 		attr = &dual_role_attrs[dual_role->desc->properties[j]];
 
-		ret = dual_role_show_property(dev, attr, prop_buf);
+		ret = dual_role_show_property(&dual_role->dev, attr, prop_buf);
 		if (ret == -ENODEV || ret == -ENODATA) {
 			ret = 0;
 			continue;
@@ -490,7 +491,7 @@ out:
 
 static int __init dual_role_class_init(void)
 {
-	dual_role_class = class_create(THIS_MODULE, "dual_role_usb");
+	dual_role_class = class_create("dual_role_usb");
 
 	if (IS_ERR(dual_role_class))
 		return PTR_ERR(dual_role_class);

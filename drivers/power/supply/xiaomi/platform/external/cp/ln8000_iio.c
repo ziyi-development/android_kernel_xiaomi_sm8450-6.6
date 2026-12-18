@@ -1,4 +1,5 @@
 
+#include <linux/property.h>
 #include "inc/ln8000.h"
 #include "inc/ln8000_reg.h"
 #include "inc/ln8000_iio.h"
@@ -141,12 +142,15 @@ static int ln_iio_read_raw(struct iio_dev *indio_dev,
 	return IIO_VAL_INT;
 }
 
-static int ln_iio_of_xlate(struct iio_dev *indio_dev,
-			   const struct of_phandle_args *iiospec)
+static int ln_iio_fwnode_xlate(struct iio_dev *indio_dev,
+			   const struct fwnode_reference_args *iiospec)
 {
 	struct ln8000_info *chip = iio_priv(indio_dev);
 	struct iio_chan_spec *iio_chan = chip->iio_chan;
 	int i;
+
+	if (iiospec->nargs != 1)
+		return -EINVAL;
 
 	for (i = 0; i < ARRAY_SIZE(ln8000_iio_psy_channels); i++, iio_chan++)
 		if (iio_chan->channel == iiospec->args[0])
@@ -158,7 +162,7 @@ static int ln_iio_of_xlate(struct iio_dev *indio_dev,
 static const struct iio_info ln_iio_info = {
 	.read_raw = ln_iio_read_raw,
 	.write_raw = ln_iio_write_raw,
-	.of_xlate = ln_iio_of_xlate,
+	.fwnode_xlate = ln_iio_fwnode_xlate,
 };
 
 int ln_init_iio_psy(struct ln8000_info *chip)

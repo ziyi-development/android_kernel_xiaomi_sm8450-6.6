@@ -1573,8 +1573,7 @@ static inline int rt1711h_check_revision(struct i2c_client *client)
 }
 //-Bug676386, yangpingao.wt, 2021.9.20, add hynetek husb311 support
 
-static int rt1711_i2c_probe(struct i2c_client *client,
-			    const struct i2c_device_id *id)
+static int rt1711_i2c_probe(struct i2c_client *client)
 {
 	struct rt1711_chip *chip;
 	int ret = 0, chip_id;
@@ -1674,7 +1673,7 @@ no_pdphy_device:
 	return ret;
 }
 
-static int rt1711_i2c_remove(struct i2c_client *client)
+static void rt1711_i2c_remove(struct i2c_client *client)
 {
 	struct rt1711_chip *chip = i2c_get_clientdata(client);
 
@@ -1682,8 +1681,6 @@ static int rt1711_i2c_remove(struct i2c_client *client)
 		tcpc_device_unregister(chip->dev, chip->tcpc);
 		rt1711_regmap_deinit(chip);
 	}
-
-	return 0;
 }
 
 #ifdef CONFIG_PM

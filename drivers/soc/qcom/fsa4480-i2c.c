@@ -136,7 +136,7 @@ static int fsa4480_usbc_event_changed_battmngr(struct fsa4480_priv *fsa_priv,
 	if (!dev)
 		return -EINVAL;
 
-	dev_dbg(dev, "%s: USB change event received, audio switch %d, supply mode %d, usbc mode %ld, expected %d\n",
+	dev_dbg(dev, "%s: USB change event received, audio switch %d, supply mode %d, usbc mode %d, expected %d\n",
 			__func__, fsa_priv->dio4480, data->pd_msg.accessory_mode, fsa_priv->usbc_mode.counter,
 			TYPEC_ACCESSORY_AUDIO);
 
@@ -189,7 +189,7 @@ static int fsa4480_usbc_event_changed_psupply(struct fsa4480_priv *fsa_priv,
 		return 0;
 	}
 
-	dev_dbg(dev, "%s: USB change event received, audio switch %d, supply mode %d, usbc mode %ld, expected %d\n",
+	dev_dbg(dev, "%s: USB change event received, audio switch %d, supply mode %d, usbc mode %d, expected %d\n",
 			__func__, fsa_priv->dio4480, mode.intval, fsa_priv->usbc_mode.counter,
 			TYPEC_ACCESSORY_AUDIO);
 
@@ -225,7 +225,7 @@ static int fsa4480_usbc_event_changed_ucsi(struct fsa4480_priv *fsa_priv,
 	if (!dev)
 		return -EINVAL;
 
-	dev_dbg(dev, "%s: USB change event received, audio switch %d, supply mode %d, usbc mode %ld, expected %d\n",
+	dev_dbg(dev, "%s: USB change event received, audio switch %d, supply mode %d, usbc mode %d, expected %d\n",
 			__func__, fsa_priv->dio4480, acc, fsa_priv->usbc_mode.counter,
 			TYPEC_ACCESSORY_AUDIO);
 
@@ -753,7 +753,7 @@ static int fsa4480_probe(struct i2c_client *i2c)
 #if IS_ENABLED(CONFIG_XM_POWER_SUPPLY)
 	rc = of_property_read_u32(fsa_priv->dev->of_node,
 			"qcom,use-power-supply", &use_powersupply);
-	if (rc || use_powersupply == 2) {
+	if (!rc && use_powersupply == 2) {
 		fsa_priv->use_powersupply = 2;
 		rc = battmngr_notifier_register(&fsa_priv->nb);
 		if (rc) {
@@ -762,7 +762,7 @@ static int fsa4480_probe(struct i2c_client *i2c)
 			  __func__, rc);
 			goto err_data;
 		}
-	} else if (rc || use_powersupply == 1) {
+	} else if (!rc && use_powersupply == 1) {
 		fsa_priv->use_powersupply = 1;
 		fsa_priv->usb_psy = power_supply_get_by_name("usb");
 		if (!fsa_priv->usb_psy) {

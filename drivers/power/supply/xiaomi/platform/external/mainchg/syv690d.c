@@ -1764,8 +1764,7 @@ static void bq2589x_dump_regs_workfunc(struct work_struct *work)
 	schedule_delayed_work(&bq->dump_regs_work, msecs_to_jiffies(300000));
 }
 
-static int bq2589x_charger_probe(struct i2c_client *client,
-				 const struct i2c_device_id *id)
+static int bq2589x_charger_probe(struct i2c_client *client)
 {
 	struct iio_dev *indio_dev;
 	struct bq2589x *bq;
@@ -1776,12 +1775,12 @@ static int bq2589x_charger_probe(struct i2c_client *client,
 	pr_err("%s probe_cnt = %d\n", __func__, ++probe_cnt);
 
 	indio_dev = devm_iio_device_alloc(&client->dev, sizeof(*bq));
-	bq = iio_priv(indio_dev);
-	if (!bq) {
+	if (!indio_dev) {
 		dev_err(&client->dev, "%s: out of memory\n", __func__);
 		return -ENOMEM;
 	}
 
+	bq = iio_priv(indio_dev);
 	bq->indio_dev = indio_dev;
 	bq->dev = &client->dev;
 	bq->client = client;
@@ -1826,12 +1825,12 @@ static int bq2589x_charger_probe(struct i2c_client *client,
 	bq->usb_psy = power_supply_get_by_name("usb");
 	if (!g_battmngr || !bq->batt_psy || !bq->usb_psy) {
 		pr_err("%s g_battmngr or battery or usb not ready\n", __func__);
-		ret = -EPROBE_DEFER;
-		msleep(100);
-		if (probe_cnt >= PROBE_CNT_MAX)
-			goto out;
-		else
-			goto err_get_power_supply;
+		if (bq->batt_psy)
+			power_supply_put(bq->batt_psy);
+		if (bq->usb_psy)
+			power_supply_put(bq->usb_psy);
+		g_bq2589x = NULL;
+		return -EPROBE_DEFER;
 	}
 
 	ret = bq_check_vote(bq);
@@ -1914,10 +1913,8 @@ static int bq2589x_charger_probe(struct i2c_client *client,
 	schedule_delayed_work(&bq->first_irq_work, msecs_to_jiffies(100));
 	schedule_delayed_work(&bq->dump_regs_work, msecs_to_jiffies(10000));
 
-out:
 	i2c_set_clientdata(client, bq);
-	pr_err("%s %s!!\n", __func__,
-	       ret == -EPROBE_DEFER ? "Over probe cnt max" : "OK");
+	pr_err("%s OK!!\n", __func__);
 	return 0;
 
 err_irq:
@@ -1931,7 +1928,6 @@ err_irq:
 	cancel_delayed_work_sync(&bq->dump_regs_work);
 err_1:
 err_0:
-err_get_power_supply:
 no_charger_device:
 
 	return ret;
